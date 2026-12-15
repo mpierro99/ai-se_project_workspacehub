@@ -39,6 +39,29 @@ export const BookingsPage = () => {
     {},
   );
 
+  const validateBookingFormState = (form: BookingFormState): string | null => {
+    if (form.title.trim().length < 2) {
+      return "Title must be at least 2 characters.";
+    }
+
+    if (!form.startsAt || !form.endsAt) {
+      return "Start and end times are required.";
+    }
+
+    const startsAt = new Date(form.startsAt);
+    const endsAt = new Date(form.endsAt);
+
+    if (Number.isNaN(startsAt.getTime()) || Number.isNaN(endsAt.getTime())) {
+      return "Start and end times must be valid dates.";
+    }
+
+    if (endsAt.getTime() <= startsAt.getTime()) {
+      return "End time must be after start time.";
+    }
+
+    return null;
+  };
+
   useEffect(() => {
     const loadBookings = async () => {
       if (!isFeatureEnabled("scheduling")) {
@@ -76,6 +99,13 @@ export const BookingsPage = () => {
 
   const handleCreate = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
+    setCreateError(null);
+
+    const validationError = validateBookingFormState(createState);
+    if (validationError) {
+      setCreateError(validationError);
+      return;
+    }
 
     try {
       const booking = await bookingService.create(createState);
@@ -119,6 +149,17 @@ export const BookingsPage = () => {
   };
 
   const handleSave = async (bookingId: string) => {
+    setBookingErrors((current) => ({ ...current, [bookingId]: "" }));
+
+    const validationError = validateBookingFormState(bookingEdits[bookingId]);
+    if (validationError) {
+      setBookingErrors((current) => ({
+        ...current,
+        [bookingId]: validationError,
+      }));
+      return;
+    }
+
     try {
       const updatedBooking = await bookingService.update(
         bookingId,
