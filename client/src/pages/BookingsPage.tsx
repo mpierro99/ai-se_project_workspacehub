@@ -5,16 +5,12 @@ import { useAuth } from "../hooks/useAuth";
 import { bookingService } from "../services/bookingService";
 import type { Booking } from "../types/models";
 import { formatDateTimeInput } from "../utils/date";
+import {
+  validateBookingFormState,
+  type BookingFormState,
+} from "../utils/bookingValidation";
 import { canDeleteResources, canEditBooking } from "../utils/permissions";
 
-interface BookingFormState {
-  title: string;
-  description: string;
-  startsAt: string;
-  endsAt: string;
-}
-
-type BookingFormErrors = Partial<Record<keyof BookingFormState, string>>;
 type BookingFormTouched = Partial<Record<keyof BookingFormState, boolean>>;
 
 const allTouched: BookingFormTouched = {
@@ -53,44 +49,6 @@ export const BookingsPage = () => {
   const [editTouched, setEditTouched] = useState<
     Record<string, BookingFormTouched>
   >({});
-
-  const validateBookingFormState = (
-    form: BookingFormState,
-  ): BookingFormErrors => {
-    const errors: BookingFormErrors = {};
-    const title = form.title.trim();
-
-    if (!title) {
-      errors.title = "Title is required.";
-    } else if (title.length < 2) {
-      errors.title = "Title must be at least 2 characters.";
-    }
-
-    const startsAt = new Date(form.startsAt);
-    const endsAt = new Date(form.endsAt);
-
-    if (!form.startsAt) {
-      errors.startsAt = "Start time is required.";
-    } else if (Number.isNaN(startsAt.getTime())) {
-      errors.startsAt = "Start time must be a valid date.";
-    }
-
-    if (!form.endsAt) {
-      errors.endsAt = "End time is required.";
-    } else if (Number.isNaN(endsAt.getTime())) {
-      errors.endsAt = "End time must be a valid date.";
-    }
-
-    if (
-      !errors.startsAt &&
-      !errors.endsAt &&
-      endsAt.getTime() <= startsAt.getTime()
-    ) {
-      errors.endsAt = "End time must be after start time.";
-    }
-
-    return errors;
-  };
 
   const markEditTouched = (
     bookingId: string,
