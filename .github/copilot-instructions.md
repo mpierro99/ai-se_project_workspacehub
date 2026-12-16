@@ -29,6 +29,9 @@ WorkspaceHub is a full-stack project and task tracker: an Express/Mongoose API a
 - Frontend permission checks (`client/src/utils/permissions.ts`) mirror backend rules for UX only — the backend check is the real boundary and
   must exist independently.
 - Don't add a database field or endpoint for something the frontend can derive from data it already has.
+- Every router protects its routes with `router.use(asyncHandler(requireAuth))`.
+- Every controller is wrapped in `asyncHandler(...)`; don't write `try/catch` in controllers. Errors go to the central error handler.
+- Controllers respond with `sendSuccess(res, data, status?)`, never `res.json()` directly.
 
 ## Build, test, and validate
 
