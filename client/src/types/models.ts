@@ -57,6 +57,10 @@ export interface Task {
   updatedAt: string;
 }
 
+export interface TaskWithCommentCount extends Task {
+  commentCount: number;
+}
+
 export type TaskCreatePayload = Pick<
   Task,
   | "projectId"
