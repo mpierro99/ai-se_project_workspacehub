@@ -6,6 +6,7 @@ import { Organization } from "../models/Organization";
 import { Project } from "../models/Project";
 import { Task } from "../models/Task";
 import { User } from "../models/User";
+import { deleteTask } from "../services/taskService";
 
 const seed = async () => {
   await connectToDatabase();
@@ -175,6 +176,32 @@ const seed = async () => {
   });
 
   await User.deleteOne({ _id: departedUser._id });
+
+  // A task deleted through the deleteTask service, which also removes its
+  // comments, so no dangling taskId is left behind.
+  const ghostTask = await Task.create({
+    organizationId: organization._id,
+    projectId: projectOne._id,
+    title: "Temporary task",
+    description: "Created and deleted to test dangling references.",
+    createdAt: new Date("2026-03-31T12:00:00.000Z"),
+  });
+
+  await Comment.create({
+    organizationId: organization._id,
+    taskId: ghostTask._id,
+    authorId: admin._id,
+    content: "This comment's task gets deleted.",
+  });
+
+  await deleteTask(
+    {
+      userId: String(owner._id),
+      organizationId: String(organization._id),
+      role: "owner",
+    },
+    String(ghostTask._id),
+  );
 
   await Booking.create([
     {
