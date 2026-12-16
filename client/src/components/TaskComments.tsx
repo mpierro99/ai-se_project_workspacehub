@@ -1,7 +1,9 @@
 import { useState, type FormEvent } from "react";
+import { useAuth } from "../hooks/useAuth";
 import { commentService } from "../services/commentService";
 import type { Comment, User } from "../types/models";
 import { formatDateTime } from "../utils/date";
+import { canManageComment } from "../utils/permissions";
 
 interface TaskCommentsProps {
   taskId: string;
@@ -14,6 +16,7 @@ export const TaskComments = ({
   users,
   commentCount,
 }: TaskCommentsProps) => {
+  const { user } = useAuth();
   const [isExpanded, setIsExpanded] = useState(false);
   const [comments, setComments] = useState<Comment[]>([]);
   const [hasLoaded, setHasLoaded] = useState(false);
@@ -22,6 +25,12 @@ export const TaskComments = ({
   const [content, setContent] = useState("");
   const [saving, setSaving] = useState(false);
   const [createError, setCreateError] = useState<string | null>(null);
+  const [editingCommentId, setEditingCommentId] = useState<string | null>(null);
+  const [editingContent, setEditingContent] = useState("");
+  const [savingCommentId, setSavingCommentId] = useState<string | null>(null);
+  const [commentErrors, setCommentErrors] = useState<Record<string, string>>(
+    {},
+  );
 
   const displayedCount = hasLoaded ? comments.length : commentCount;
 
@@ -87,6 +96,72 @@ export const TaskComments = ({
     }
   };
 
+  const setCommentError = (commentId: string, message: string) => {
+    setCommentErrors((current) => ({ ...current, [commentId]: message }));
+  };
+
+  const startEditing = (comment: Comment) => {
+    setEditingCommentId(comment._id);
+    setEditingContent(comment.content);
+    setCommentError(comment._id, "");
+  };
+
+  const cancelEditing = () => {
+    setEditingCommentId(null);
+    setEditingContent("");
+  };
+
+  const handleSaveEdit = async (commentId: string) => {
+    const trimmedContent = editingContent.trim();
+    if (!trimmedContent) {
+      return;
+    }
+
+    setSavingCommentId(commentId);
+    setCommentError(commentId, "");
+
+    try {
+      const updatedComment = await commentService.update(taskId, commentId, {
+        content: trimmedContent,
+      });
+      setComments((current) =>
+        current.map((comment) =>
+          comment._id === commentId ? updatedComment : comment,
+        ),
+      );
+      cancelEditing();
+    } catch (error) {
+      setCommentError(
+        commentId,
+        error instanceof Error ? error.message : "Unable to update comment",
+      );
+    } finally {
+      setSavingCommentId(null);
+    }
+  };
+
+  const handleDelete = async (commentId: string) => {
+    setSavingCommentId(commentId);
+    setCommentError(commentId, "");
+
+    try {
+      await commentService.delete(taskId, commentId);
+      setComments((current) =>
+        current.filter((comment) => comment._id !== commentId),
+      );
+      if (editingCommentId === commentId) {
+        cancelEditing();
+      }
+    } catch (error) {
+      setCommentError(
+        commentId,
+        error instanceof Error ? error.message : "Unable to delete comment",
+      );
+    } finally {
+      setSavingCommentId(null);
+    }
+  };
+
   return (
     <>
       <button
@@ -138,24 +213,84 @@ export const TaskComments = ({
               </form>
               {comments.length ? (
                 <ul className="space-y-3">
-                  {comments.map((comment) => (
-                    <li
-                      className="rounded-2xl border border-slate-200 px-4 py-3"
-                      key={comment._id}
-                    >
-                      <div className="flex flex-wrap items-baseline justify-between gap-2">
-                        <p className="text-sm font-semibold text-ink">
-                          {getAuthorName(comment.authorId)}
-                        </p>
-                        <p className="text-xs text-slate-500">
-                          {formatDateTime(comment.createdAt)}
-                        </p>
-                      </div>
-                      <p className="mt-1 text-sm text-slate-600">
-                        {comment.content}
-                      </p>
-                    </li>
-                  ))}
+                  {comments.map((comment) => {
+                    const canManage = canManageComment(user, comment);
+                    const isEditing = editingCommentId === comment._id;
+                    const isBusy = savingCommentId === comment._id;
+
+                    return (
+                      <li
+                        className="rounded-2xl border border-slate-200 px-4 py-3"
+                        key={comment._id}
+                      >
+                        <div className="flex flex-wrap items-baseline justify-between gap-2">
+                          <p className="text-sm font-semibold text-ink">
+                            {getAuthorName(comment.authorId)}
+                          </p>
+                          <div className="flex items-baseline gap-3">
+                            <p className="text-xs text-slate-500">
+                              {formatDateTime(comment.createdAt)}
+                            </p>
+                            {canManage && !isEditing ? (
+                              <>
+                                <button
+                                  className="text-xs font-medium text-ink transition hover:underline disabled:cursor-not-allowed disabled:opacity-50"
+                                  disabled={isBusy}
+                                  onClick={() => startEditing(comment)}
+                                  type="button"
+                                >
+                                  Edit
+                                </button>
+                                <button
+                                  className="text-xs font-medium text-danger transition hover:underline disabled:cursor-not-allowed disabled:opacity-50"
+                                  disabled={isBusy}
+                                  onClick={() => void handleDelete(comment._id)}
+                                  type="button"
+                                >
+                                  Delete
+                                </button>
+                              </>
+                            ) : null}
+                          </div>
+                        </div>
+                        {isEditing ? (
+                          <div className="mt-2 flex flex-wrap gap-3">
+                            <input
+                              className="flex-1 rounded-2xl border border-slate-200 transition hover:border-slate-300 px-4 py-2"
+                              onChange={(event) =>
+                                setEditingContent(event.target.value)
+                              }
+                              value={editingContent}
+                            />
+                            <button
+                              className="rounded-[10px] bg-ink px-4 py-2 text-sm font-medium text-white transition hover:opacity-80 active:opacity-70 disabled:cursor-not-allowed disabled:opacity-50"
+                              disabled={isBusy || !editingContent.trim()}
+                              onClick={() => void handleSaveEdit(comment._id)}
+                              type="button"
+                            >
+                              {isBusy ? "Saving..." : "Save"}
+                            </button>
+                            <button
+                              className="rounded-[10px] px-4 py-2 text-sm font-normal text-ink transition hover:bg-slate-100 active:opacity-70"
+                              onClick={cancelEditing}
+                              type="button"
+                            >
+                              Cancel
+                            </button>
+                          </div>
+                        ) : (
+                          <p className="mt-1 text-sm text-slate-600">
+                            {comment.content}
+                          </p>
+                        )}
+                        {commentErrors[comment._id] ? (
+                          <p className="mt-2 text-sm text-danger">
+                            {commentErrors[comment._id]}
+                          </p>
+                        ) : null}
+                      </li>
+                    );
+                  })}
                 </ul>
               ) : (
                 <p className="text-sm text-slate-500">No comments yet.</p>
