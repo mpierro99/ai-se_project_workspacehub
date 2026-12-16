@@ -21,5 +21,9 @@ export const errorHandler = (
     return sendError(res, "Resource not found", 404);
   }
 
+  if (error instanceof SyntaxError && "body" in error) {
+    return sendError(res, "Request body must be valid JSON", 400);
+  }
+
   return sendError(res, "Internal server error", 500);
 };
