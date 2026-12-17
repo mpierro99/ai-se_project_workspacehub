@@ -1,17 +1,32 @@
 # WorkspaceHub
 
-WorkspaceHub is a project in TripleTen's AI Software Engineering program. It is a full-stack MERN application built with TypeScript on both the client and server. It supports multi-tenant organizations, role-based access, projects, tasks, bookings, and per-organization feature flags. 
+WorkspaceHub is a full-stack MERN application built with TypeScript on both the client and server. Teams create an organization workspace, invite members with role-based access, and manage projects, tasks, comments, and bookings in one place.
 
-Students are given this as starting code and, over the course of two sprints, accomplish a number of fixes, refactorings, and new features. The focus of these sprints is on safely and effectively using AI in an existing codebase.
+Live demo: https://workspacehub-client-git-workspacehub-part-2-max-bcd7.vercel.app
 
-## Starting stack
+## Features
+
+- Multi-tenant organizations with owner, admin, and member roles
+- Role-aware UI: actions are shown or hidden based on what each role can do
+- Dashboard with a summary of projects, tasks, and upcoming bookings
+- Projects and tasks with create, edit, and delete
+- Task comments: post, edit, and delete, with comment counts on each task
+- Comment permissions: authors manage their own comments; owners and admins manage all
+- Comments are removed automatically when their task is deleted
+- Bookings with overlap detection to prevent double-booking
+- Per-organization feature flags
+- Clear loading, error, and empty states throughout the UI
+- Linting, formatting, unit tests (Vitest), and CI on every push
+
+## Tech stack
 
 - React + Vite + TypeScript
 - Tailwind CSS
 - Node.js + Express + TypeScript
-- MongoDB + Mongoose
+- MongoDB + Mongoose (MongoDB Atlas in production)
 - JWT authentication
 - Context API for client state
+- Vercel (frontend and backend hosting)
 
 ## Project Structure
 
@@ -80,6 +95,11 @@ The seed script creates one organization with these users:
 - `npm run dev:client`
 - `npm run build`
 - `npm run seed`
+- `npm run typecheck`
+- `npm run lint`
+- `npm run format`
+- `npm run format:check`
+- `npm run test --workspace client`
 
 ## Notes
 
