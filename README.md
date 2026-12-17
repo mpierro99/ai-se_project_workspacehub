@@ -66,6 +66,16 @@ CLIENT_ORIGIN=http://localhost:5173
 VITE_API_URL=http://localhost:5001
 ```
 
+Environment variables:
+
+| Variable        | Where  | Description                                      | Example                                  |
+| --------------- | ------ | ------------------------------------------------ | ---------------------------------------- |
+| `PORT`          | server | Port the API listens on locally                  | `5001`                                   |
+| `MONGODB_URI`   | server | MongoDB connection string (local or Atlas)       | `mongodb://127.0.0.1:27017/workspacehub` |
+| `JWT_SECRET`    | server | Secret used to sign login tokens                 | any long random string                   |
+| `CLIENT_ORIGIN` | server | Frontend URL allowed by CORS (no trailing slash) | `http://localhost:5173`                  |
+| `VITE_API_URL`  | client | Base URL of the API, without `/api`              | `http://localhost:5001`                  |
+
 3. Start MongoDB locally or point `MONGODB_URI` at an existing instance.
 
 4. Seed demo data:
