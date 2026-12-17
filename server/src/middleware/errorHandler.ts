@@ -25,5 +25,6 @@ export const errorHandler = (
     return sendError(res, "Request body must be valid JSON", 400);
   }
 
+  console.error(error);
   return sendError(res, "Internal server error", 500);
 };
