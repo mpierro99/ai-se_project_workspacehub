@@ -2,7 +2,7 @@
 
 WorkspaceHub is a full-stack MERN application built with TypeScript on both the client and server. Teams create an organization workspace, invite members with role-based access, and manage projects, tasks, comments, and bookings in one place.
 
-Live demo: https://workspacehub-client-git-workspacehub-part-2-max-bcd7.vercel.app
+Live demo: https://workspacehub-client-ashy.vercel.app
 
 ## Features
 
